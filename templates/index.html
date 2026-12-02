@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef2f7">
+  <meta name="description" content="موسوعة زراعية للجزائر: نباتات وخضر وفواكه، زراعة وتربة وتسميد وري وتشخيص نقص العناصر الغذائية.">
+  <title>Agri Knowledge | الموسوعة الزراعية الجزائرية</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=3.0.0">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a href="#home" class="brand" aria-label="الصفحة الرئيسية">
+        <span class="brand-mark">🌱</span>
+        <span><strong>Agri Knowledge</strong><small>الموسوعة الزراعية الجزائرية</small></span>
+      </a>
+      <nav class="main-nav" aria-label="التنقل الرئيسي">
+        <button class="nav-link active" data-view="catalog">النباتات</button>
+        <button class="nav-link" data-view="diagnosis">تشخيص التغذية</button>
+        <button class="nav-link" data-view="sources">المراجع العلمية</button>
+        <button class="nav-link" data-view="add">إضافة نبات</button>
+      </nav>
+      <button id="themeToggle" class="theme-toggle" aria-label="تبديل المظهر" title="تبديل المظهر">☾</button>
+    </header>
+
+    <main id="home">
+      <div id="apiError" class="api-error hidden" role="alert">
+        <strong>تعذر الاتصال بالخادم المحلي.</strong>
+        <span id="apiErrorText">تأكد من تشغيل run.bat.</span>
+        <button id="retryLoad" type="button" class="retry-btn">إعادة المحاولة</button>
+      </div>
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">مرجع عملي وعلمي • الجزائر</span>
+          <h1>افهم نباتك.<br><em>وازرعه بعلم.</em></h1>
+          <p>ابحث في المحاصيل والخضر والفواكه، واكتشف طريقة الزراعة والتربة والتسميد والري، وتعرّف إلى أعراض نقص العناصر مع مراجع علمية.</p>
+          <div class="hero-actions">
+            <button class="btn-primary" data-jump="catalog">استكشف النباتات <span>←</span></button>
+            <button class="btn-quiet" data-jump="diagnosis">دليل التشخيص الغذائي</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-label="صورة توضيحية لنباتات زراعية">
+          <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+          <div class="art-leaf leaf-a">🌿</div><div class="art-leaf leaf-b">🍃</div><div class="art-fruit">🍅</div>
+          <div class="art-label label-one">التربة</div><div class="art-label label-two">التغذية</div><div class="art-label label-three">الري</div>
+        </div>
+        <div class="hero-footnote">المعلومات إرشادية؛ الجرعات النهائية تحتاج تحليل التربة ومياه الري.</div>
+      </section>
+
+      <section class="stats-grid" aria-label="إحصاءات قاعدة البيانات">
+        <article class="stat-card"><span class="stat-icon">🌾</span><div><strong id="cropCount">—</strong><small>محصولاً مسجلاً</small></div></article>
+        <article class="stat-card"><span class="stat-icon">🧪</span><div><strong id="nutrientCount">—</strong><small>عنصراً غذائياً</small></div></article>
+        <article class="stat-card"><span class="stat-icon">📚</span><div><strong id="sourceCount">—</strong><small>مراجع علمية</small></div></article>
+        <article class="stat-card"><span class="stat-icon">🇩🇿</span><div><strong>الجزائر</strong><small>النطاق الأساسي</small></div></article>
+      </section>
+
+      <section id="catalogView" class="view-section">
+        <div class="section-heading" id="catalog">
+          <div><span class="eyebrow">قاعدة المحاصيل</span><h2>ابحث عن نبات</h2><p>اكتب الاسم بالعربية أو الفرنسية أو الاسم العلمي، أو صف العرض الذي تلاحظه.</p></div>
+          <span class="results-pill" id="resultsCount">جاري التحميل…</span>
+        </div>
+        <div class="filter-panel">
+          <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="مثال: طماطم، Tomate، اصفرار الأوراق، نقص الحديد…" autocomplete="off"><kbd>بحث</kbd></label>
+          <div class="filters-row">
+            <label>مجموعة المحصول<select id="groupFilter"><option value="">كل المجموعات</option></select></label>
+            <label>موسم الزراعة<select id="seasonFilter"><option value="">كل المواسم</option><option>الخريف</option><option>الشتاء</option><option>الربيع</option><option>الصيف</option></select></label>
+            <label>عنصر غذائي<select id="nutrientFilter"><option value="">كل العناصر</option><option value="N">الآزوت N</option><option value="P">الفوسفور P</option><option value="K">البوتاسيوم K</option><option value="Ca">الكالسيوم Ca</option><option value="Mg">المغنيسيوم Mg</option><option value="Fe">الحديد Fe</option><option value="Zn">الزنك Zn</option><option value="B">البورون B</option></select></label>
+            <label>درجة pH<select id="phFilter"><option value="">كل درجات pH</option><option value="5.5">5.5</option><option value="6">6.0</option><option value="6.5">6.5</option><option value="7">7.0</option><option value="7.5">7.5</option><option value="8">8.0</option></select></label>
+            <button id="resetFilters" class="reset-btn">مسح الفلاتر ↺</button>
+          </div>
+        </div>
+        <div id="cropGrid" class="crop-grid" aria-live="polite"></div>
+        <div id="emptyState" class="empty-state hidden"><div>🔎</div><h3>لا توجد نتائج مطابقة</h3><p>جرّب كلمة بحث أخرى أو أزل بعض الفلاتر.</p></div>
+      </section>
+
+      <section id="diagnosisView" class="view-section hidden">
+        <div class="section-heading"><div><span class="eyebrow">التغذية المعدنية</span><h2>دليل أعراض نقص العناصر</h2><p>الأعراض أدلة أولية وليست تشخيصاً نهائياً. راقب عمر الورقة ومكان العرض، وافحص التربة والجذور والماء.</p></div></div>
+        <div class="diagnosis-alert"><strong>قبل إضافة السماد:</strong> افحص رطوبة التربة والصرف والملوحة ودرجة الحموضة. نقص الامتصاص قد يحدث حتى عندما يكون العنصر موجوداً في التربة.</div>
+        <div id="nutrientGrid" class="nutrient-grid"></div>
+        <div class="reference-photo-card"><div class="reference-leaf">🍃</div><div><h3>صور أعراض حقيقية للمقارنة</h3><p>تحتوي صفحة UC IPM على صور لأعراض نقص العناصر في الطماطم والبطاطا وخضر أخرى. لا تعتبر الصور بديلاً عن التحليل.</p><a href="https://ipm.ucanr.edu/home-and-landscape/nutrient-deficiencies-vegetables/" target="_blank" rel="noopener">فتح دليل الصور من UC IPM ↗</a></div></div>
+        <div class="diagnosis-flow"><h3>تسلسل التشخيص المقترح</h3><div class="flow-steps"><div><b>01</b><strong>حدد مكان العرض</strong><small>أوراق قديمة أم حديثة؟ حواف أم بين العروق؟</small></div><div><b>02</b><strong>افحص الماء والجذور</strong><small>جفاف، تغدق، تعفن، ملوحة أو ضرر جذري.</small></div><div><b>03</b><strong>حلّل التربة/الأنسجة</strong><small>pH وEC والعناصر حسب المحصول.</small></div><div><b>04</b><strong>اختر العلاج</strong><small>العنصر والصورة والجرعة حسب نتيجة التحليل.</small></div></div></div>
+      </section>
+
+      <section id="sourcesView" class="view-section hidden">
+        <div class="section-heading"><div><span class="eyebrow">الأدلة والمصادر</span><h2>المراجع العلمية</h2><p>مصادر إرشادية جامعية ومنظمة الأغذية والزراعة. راجع المرجع الأصلي قبل اتخاذ قرار ميداني.</p></div></div>
+        <div id="sourcesList" class="sources-list"></div>
+      </section>
+
+      <section id="addView" class="view-section hidden">
+        <div class="section-heading"><div><span class="eyebrow">توسيع الموسوعة</span><h2>إضافة نبات جديد</h2><p>أدخل سجلاً جديداً لحفظه في قاعدة SQLite المحلية.</p></div></div>
+        <form id="addCropForm" class="add-form">
+          <div class="form-grid">
+            <label>معرّف بالإنجليزية *<input name="id" required pattern="[A-Za-z0-9_-]+" placeholder="مثال: sweet-potato"></label>
+            <label>الاسم بالعربية *<input name="ar" required placeholder="البطاطا الحلوة"></label>
+            <label>الاسم الفرنسي<input name="fr" placeholder="Patate douce"></label>
+            <label>الاسم العلمي *<input name="scientific" required placeholder="Ipomoea batatas"></label>
+            <label>المجموعة *<input name="group" required placeholder="خضر جذرية"></label>
+            <label>عنوان صفحة ويكيبيديا للصورة<input name="wiki" placeholder="Sweet potato"></label>
+            <label>أدنى pH<input name="ph_min" type="number" min="0" max="14" step="0.1"></label>
+            <label>أعلى pH<input name="ph_max" type="number" min="0" max="14" step="0.1"></label>
+          </div>
+          <label>التربة المناسبة<textarea name="soil" rows="2"></textarea></label>
+          <label>طريقة الزراعة<textarea name="planting" rows="2"></textarea></label>
+          <label>موسم الزراعة<textarea name="season" rows="2"></textarea></label>
+          <label>التسميد والتغذية<textarea name="nutrition" rows="2"></textarea></label>
+          <label>طريقة السقي<textarea name="irrigation" rows="2"></textarea></label>
+          <label>أعراض المشكلات المحتملة<textarea name="symptoms" rows="2"></textarea></label>
+          <label>الأصناف<textarea name="varieties" rows="2"></textarea></label>
+          <label>الحصاد<textarea name="harvest" rows="2"></textarea></label>
+          <button class="btn-primary" type="submit">حفظ النبات في قاعدة البيانات</button><p id="formMessage" class="form-message" role="status"></p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="footer"><div><span class="brand-mark small">🌱</span><strong>Agri Knowledge</strong></div><p>موسوعة معرفية تعليمية. لا تستبدل تحليل التربة أو توصية مهندس زراعي محلي.</p><span>Python • Flask • SQLite • HTML • CSS • JavaScript</span></footer>
+  </div>
+
+  <div id="cropModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="detail-modal"><button id="closeModal" class="modal-close" aria-label="إغلاق">×</button><div id="modalContent"></div></div>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}?v=2.1.0"></script>
+</body>
+</html>
