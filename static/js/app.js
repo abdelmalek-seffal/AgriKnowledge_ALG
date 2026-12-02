@@ -198,11 +198,17 @@ async function submitCrop(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const data = Object.fromEntries(new FormData(form).entries());
+  const adminKey = data.admin_api_key;
+  delete data.admin_api_key;
   for (const key of ['ph_min', 'ph_max']) data[key] = data[key] === '' ? null : Number(data[key]);
   const message = $('#formMessage');
   message.textContent = 'جارٍ الحفظ…';
   try {
-    await getJSON(`${API}/crops`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    await getJSON(`${API}/crops`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+      body: JSON.stringify(data)
+    });
     message.textContent = 'تمت إضافة النبات بنجاح إلى قاعدة البيانات.';
     form.reset();
     toast('تم حفظ النبات.');

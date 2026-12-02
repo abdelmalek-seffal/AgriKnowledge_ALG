@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import os
+import hmac
 from flask import Flask, jsonify, render_template, request
 from database import initialize, list_crops, get_crop, get_nutrients, get_sources, groups, add_crop
 
@@ -40,6 +41,11 @@ def api_groups(): return jsonify({'items': groups()})
 
 @app.post('/api/crops')
 def api_add_crop():
+    admin_key = os.environ.get('ADMIN_API_KEY')
+    if os.environ.get('APP_ENV') == 'production' and not admin_key:
+        return jsonify({'error': 'إضافة النباتات غير مهيأة على الخادم.'}), 503
+    if admin_key and not hmac.compare_digest(request.headers.get('X-Admin-Key', ''), admin_key):
+        return jsonify({'error': 'مفتاح الإدارة غير صالح.'}), 401
     data = request.get_json(silent=True) or {}
     try:
         add_crop(data)

@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 import sqlite3
+import os
 from pathlib import Path
 from seed_data import CROPS, NUTRIENTS, SOURCES
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / 'data'
+DATA_DIR = Path(os.environ.get('AGRI_DATA_DIR', BASE_DIR / 'data'))
 DB_PATH = DATA_DIR / 'agri_knowledge.db'
 
 SCHEMA = '''
