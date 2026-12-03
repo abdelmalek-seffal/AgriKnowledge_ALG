@@ -14,3 +14,7 @@ services:
         generateValue: true
       - key: AGRIVISION_DEVICE_TOKEN
         generateValue: true
+      - key: AGRIVISION_BOOTSTRAP_ADMIN_USERNAME
+        sync: false
+      - key: AGRIVISION_BOOTSTRAP_ADMIN_PASSWORD
+        sync: false

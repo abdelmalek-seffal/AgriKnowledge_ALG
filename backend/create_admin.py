@@ -14,6 +14,35 @@ BASE = Path(__file__).resolve().parents[1]
 ENV_FILE = BASE / ".env"
 
 
+def bootstrap_admin_from_env() -> bool:
+    username = os.getenv("AGRIVISION_BOOTSTRAP_ADMIN_USERNAME", "").strip()
+    password = os.getenv("AGRIVISION_BOOTSTRAP_ADMIN_PASSWORD", "")
+
+    with connect() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if c.execute("SELECT 1 FROM users LIMIT 1").fetchone():
+            return False
+        if not username and not password:
+            return False
+        if not username or not password:
+            raise RuntimeError(
+                "Set both AGRIVISION_BOOTSTRAP_ADMIN_USERNAME and "
+                "AGRIVISION_BOOTSTRAP_ADMIN_PASSWORD to bootstrap the first admin."
+            )
+        if not re.fullmatch(r"[A-Za-z0-9._-]{3,80}", username):
+            raise RuntimeError("The bootstrap administrator username is invalid.")
+        if len(password) < 12 or len(password) > 256:
+            raise RuntimeError(
+                "The bootstrap administrator password must be between 12 and 256 characters."
+            )
+
+        c.execute(
+            "INSERT INTO users(username,password_hash,role) VALUES(?,?, 'admin')",
+            (username, hash_password(password)),
+        )
+    return True
+
+
 def main() -> None:
     load_dotenv(ENV_FILE)
     secret = os.getenv("AGRIVISION_SECRET_KEY", "").strip()

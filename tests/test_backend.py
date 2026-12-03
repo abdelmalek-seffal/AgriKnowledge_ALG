@@ -423,3 +423,32 @@ def test_admin_bootstrap_creates_secret_and_hashed_user(monkeypatch, tmp_path):
         ).fetchone()
     assert user["role"] == "admin"
     assert auth.verify_password("bootstrap-password", user["password_hash"])
+
+
+def test_env_admin_bootstrap_creates_first_admin_only_once(monkeypatch, tmp_path):
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "env-bootstrap.db")
+    monkeypatch.setenv("AGRIVISION_BOOTSTRAP_ADMIN_USERNAME", "render-admin")
+    monkeypatch.setenv("AGRIVISION_BOOTSTRAP_ADMIN_PASSWORD", "long-render-password")
+    db.init_db()
+
+    assert create_admin.bootstrap_admin_from_env() is True
+    assert create_admin.bootstrap_admin_from_env() is False
+
+    with db.connect() as c:
+        users = c.execute(
+            "SELECT username,password_hash,role FROM users"
+        ).fetchall()
+    assert len(users) == 1
+    assert users[0]["username"] == "render-admin"
+    assert users[0]["role"] == "admin"
+    assert auth.verify_password("long-render-password", users[0]["password_hash"])
+
+
+def test_env_admin_bootstrap_rejects_partial_credentials(monkeypatch, tmp_path):
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "partial-bootstrap.db")
+    monkeypatch.setenv("AGRIVISION_BOOTSTRAP_ADMIN_USERNAME", "render-admin")
+    monkeypatch.delenv("AGRIVISION_BOOTSTRAP_ADMIN_PASSWORD", raising=False)
+    db.init_db()
+
+    with pytest.raises(RuntimeError, match="Set both"):
+        create_admin.bootstrap_admin_from_env()
