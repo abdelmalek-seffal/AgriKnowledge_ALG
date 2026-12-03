@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% if mode == 'login' %}تسجيل الدخول{% elif mode == 'register' %}إنشاء حساب{% else %}استعادة الحساب{% endif %} | Agri Knowledge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=4.0.0">
+</head>
+<body>
+  <main class="account-page">
+    <a class="brand account-brand" href="{{ url_for('home') }}"><span class="brand-mark">🌱</span><span><strong>Agri Knowledge</strong><small>الموسوعة الزراعية الجزائرية</small></span></a>
+    <section class="account-card">
+      <span class="eyebrow">حسابك الزراعي</span>
+      {% if mode == 'login' %}
+        <h1>مرحباً بعودتك</h1><p>سجل الدخول إلى المزرعة الشخصية أو لوحة الإدارة.</p>
+        <form method="post" class="account-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label>اسم المستخدم أو البريد الإلكتروني<input name="identity" required autocomplete="username"></label>
+          <label>كلمة المرور<input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="btn-primary" type="submit">تسجيل الدخول</button>
+        </form>
+        <a href="{{ url_for('forgot_password') }}">نسيت كلمة المرور؟</a>
+        <p>ليس لديك حساب؟ <a href="{{ url_for('register') }}">إنشاء حساب جديد</a></p>
+      {% elif mode == 'register' %}
+        <h1>أنشئ حسابك</h1><p>بيانات مزرعتك خاصة بحسابك ولا يراها المستخدمون الآخرون.</p>
+        <form method="post" class="account-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label>الاسم الكامل<input name="full_name" required autocomplete="name" maxlength="120"></label>
+          <label>اسم المستخدم<input name="username" required autocomplete="username" minlength="3" maxlength="40"></label>
+          <label>البريد الإلكتروني<input name="email" type="email" required autocomplete="email" maxlength="254"></label>
+          <label>كلمة المرور (8 أحرف على الأقل)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+          <label>تأكيد كلمة المرور<input name="confirm_password" type="password" required minlength="8" autocomplete="new-password"></label>
+          <button class="btn-primary" type="submit">إنشاء الحساب</button>
+        </form>
+        <p>لديك حساب؟ <a href="{{ url_for('login') }}">تسجيل الدخول</a></p>
+      {% else %}
+        <h1>استعادة كلمة المرور</h1><p>لا يوجد حالياً إرسال بريد آلي. تواصل مع إدارة الموقع لاستعادة الوصول بأمان.</p>
+        <form method="post" class="account-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn-primary" type="submit">إظهار إرشادات الاستعادة</button></form>
+      {% endif %}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-list" role="status">{% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      <a class="back-home" href="{{ url_for('home') }}">العودة إلى الموسوعة ←</a>
+    </section>
+  </main>
+</body>
+</html>

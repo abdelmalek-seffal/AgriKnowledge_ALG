@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eef2f7">
   <meta name="description" content="موسوعة زراعية للجزائر: نباتات وخضر وفواكه، زراعة وتربة وتسميد وري وتشخيص نقص العناصر الغذائية.">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <title>Agri Knowledge | الموسوعة الزراعية الجزائرية</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,8 +24,19 @@
         <button class="nav-link active" data-view="catalog">النباتات</button>
         <button class="nav-link" data-view="diagnosis">تشخيص التغذية</button>
         <button class="nav-link" data-view="sources">المراجع العلمية</button>
+        {% if current_user and 'ADMIN' in current_roles %}
         <button class="nav-link" data-view="add">إضافة نبات</button>
+        {% endif %}
       </nav>
+      <div class="account-links">
+        {% if current_user %}
+          <a class="account-link" href="{{ url_for('admin_dashboard') if 'ADMIN' in current_roles else url_for('dashboard') }}">{{ 'الإدارة' if 'ADMIN' in current_roles else 'مزرعتي' }}</a>
+          <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="account-link" type="submit">خروج</button></form>
+        {% else %}
+          <a class="account-link" href="{{ url_for('login') }}">دخول</a>
+          <a class="account-link account-register" href="{{ url_for('register') }}">إنشاء حساب</a>
+        {% endif %}
+      </div>
       <button id="themeToggle" class="theme-toggle" aria-label="تبديل المظهر" title="تبديل المظهر">☾</button>
     </header>
 
@@ -91,6 +103,7 @@
         <div id="sourcesList" class="sources-list"></div>
       </section>
 
+      {% if current_user and 'ADMIN' in current_roles %}
       <section id="addView" class="view-section hidden">
         <div class="section-heading"><div><span class="eyebrow">توسيع الموسوعة</span><h2>إضافة نبات جديد</h2><p>أدخل سجلاً جديداً لحفظه في قاعدة SQLite المحلية.</p></div></div>
         <form id="addCropForm" class="add-form">
@@ -112,10 +125,11 @@
           <label>أعراض المشكلات المحتملة<textarea name="symptoms" rows="2"></textarea></label>
           <label>الأصناف<textarea name="varieties" rows="2"></textarea></label>
           <label>الحصاد<textarea name="harvest" rows="2"></textarea></label>
-          <label>مفتاح الإدارة (للنشر العام)<input name="admin_api_key" type="password" autocomplete="off"></label>
+
           <button class="btn-primary" type="submit">حفظ النبات في قاعدة البيانات</button><p id="formMessage" class="form-message" role="status"></p>
         </form>
       </section>
+      {% endif %}
     </main>
 
     <footer class="footer"><div><span class="brand-mark small">🌱</span><strong>Agri Knowledge</strong></div><p>موسوعة معرفية تعليمية. لا تستبدل تحليل التربة أو توصية مهندس زراعي محلي.</p><span>Python • Flask • SQLite • HTML • CSS • JavaScript</span></footer>

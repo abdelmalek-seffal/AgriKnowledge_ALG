@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{{ 'لوحة الإدارة' if is_admin else 'مزرعتي' }} | Agri Knowledge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=4.0.1">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar dashboard-topbar">
+      <a href="{{ url_for('home') }}" class="brand"><span class="brand-mark">🌱</span><span><strong>Agri Knowledge</strong><small>{{ 'لوحة الإدارة' if is_admin else 'مزرعتي الخاصة' }}</small></span></a>
+      <nav class="main-nav"><a class="nav-link" href="{{ url_for('home') }}">الموسوعة العامة</a></nav>
+      <div class="account-links"><span class="account-link">{{ current_user.full_name }}</span><form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="account-link" type="submit">خروج</button></form></div>
+      <button id="themeToggle" class="theme-toggle" aria-label="تبديل المظهر">☾</button>
+    </header>
+    <main>
+      <div id="farmNotice" class="api-error hidden" role="alert"></div>
+      <div class="dashboard-layout">
+        <aside class="dashboard-sidebar" aria-label="تنقل لوحة التحكم">
+          <nav class="dashboard-nav">
+            {% if is_admin %}
+            <button type="button" class="dashboard-nav-link active" data-dashboard-link="overview"><span>📊</span> نظرة عامة</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="users"><span>👥</span> المستخدمون</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="crops"><span>🌿</span> النباتات العامة</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="sources"><span>📚</span> المراجع العلمية</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="nutrients"><span>🧪</span> العناصر الغذائية</button>
+            {% else %}
+            <button type="button" class="dashboard-nav-link active" data-dashboard-link="overview"><span>📊</span> نظرة عامة</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="fields"><span>🗺️</span> حقولي</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="plants"><span>🌱</span> نباتاتي</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="monitoring"><span>🔎</span> المراقبة</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="watering"><span>💧</span> السقي</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="fertilization"><span>🧪</span> التسميد</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="images"><span>📷</span> صور النباتات</button>
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="notifications"><span>🔔</span> التنبيهات</button>
+            {% endif %}
+            <button type="button" class="dashboard-nav-link" data-dashboard-link="account"><span>⚙️</span> إعدادات الحساب</button>
+          </nav>
+        </aside>
+        <div class="dashboard-content">
+      <section class="dashboard-welcome" data-dashboard-page="overview">
+        <div><span class="eyebrow">{{ 'إدارة الموسوعة والحسابات' if is_admin else 'متابعة زراعتك في مكان واحد' }}</span><h1>{{ 'مرحباً، ' ~ current_user.full_name if is_admin else 'مرحباً، ' ~ current_user.full_name }}</h1><p>{{ 'صلاحيات الإدارة محفوظة للخادم، ويمكنك إدارة الموسوعة والمستخدمين من هذه اللوحة.' if is_admin else 'بيانات الحقول والنباتات والسجلات الزراعية مرئية لك فقط.' }}</p></div>
+        <span class="dashboard-badge">{{ 'ADMIN' if is_admin else 'MY FARM' }}</span>
+      </section>
+
+      {% if is_admin %}
+      <section class="view-section" data-dashboard-page="overview">
+        <div class="section-heading"><div><span class="eyebrow">نظرة عامة</span><h2>إحصاءات الموقع</h2></div></div>
+        <div class="stats-grid dashboard-stats">
+          <article class="stat-card"><span class="stat-icon">🌾</span><div><strong id="siteCropCount">—</strong><small>محاصيل عامة</small></div></article>
+          <article class="stat-card"><span class="stat-icon">👥</span><div><strong id="siteUserCount">—</strong><small>حسابات مسجلة</small></div></article>
+          <article class="stat-card"><span class="stat-icon">🌱</span><div><strong id="sitePlantCount">—</strong><small>نباتات شخصية</small></div></article>
+          <article class="stat-card"><span class="stat-icon">📚</span><div><strong id="siteSourceCount">—</strong><small>مراجع علمية</small></div></article>
+        </div>
+      </section>
+      <section class="view-section admin-panel" data-dashboard-page="users">
+        <div class="section-heading"><div><span class="eyebrow">الحسابات</span><h2>إدارة المستخدمين</h2><p>يمكن تعطيل الحساب وإعادة تفعيله. لا يمكن تعطيل حساب الإدارة الحالي أو آخر مدير نشط.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>البريد</th><th>الدور</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="adminUsers"></tbody></table></div>
+      </section>
+      <section class="view-section admin-panel" data-dashboard-page="crops">
+        <div class="section-heading"><div><span class="eyebrow">الموسوعة العامة</span><h2>إدارة النباتات</h2><p>التعديلات هنا تنعكس على الموسوعة العامة؛ النباتات الشخصية لا تنشئ سجلاً عاماً.</p></div></div>
+        <div class="filter-panel">
+          <label class="admin-field">اختر نباتاً لتعديله أو حذفه<select id="adminCropSelect"><option value="">إضافة سجل جديد</option></select></label>
+          <form id="adminCropForm" class="add-form">
+            <div class="form-grid">
+              <label>المعرّف *<input name="id" required pattern="[A-Za-z0-9_-]+"></label>
+              <label>الاسم بالعربية *<input name="ar" required></label>
+              <label>الاسم الفرنسي<input name="fr"></label>
+              <label>الاسم العلمي *<input name="scientific" required></label>
+              <label>المجموعة *<input name="group" required></label>
+              <label>صفحة الصورة (ويكيبيديا)<input name="wiki"></label>
+              <label>أدنى pH<input name="ph_min" type="number" min="0" max="14" step="0.1"></label>
+              <label>أعلى pH<input name="ph_max" type="number" min="0" max="14" step="0.1"></label>
+            </div>
+            <label>التربة المناسبة<textarea name="soil" rows="2"></textarea></label>
+            <label>طرق الزراعة<textarea name="planting" rows="2"></textarea></label>
+            <label>الموسم<textarea name="season" rows="2"></textarea></label>
+            <label>التسميد والتغذية<textarea name="nutrition" rows="2"></textarea></label>
+            <label>السقي<textarea name="irrigation" rows="2"></textarea></label>
+            <label>الأعراض المحتملة<textarea name="symptoms" rows="2"></textarea></label>
+            <label>الأصناف<textarea name="varieties" rows="2"></textarea></label>
+            <label>الحصاد<textarea name="harvest" rows="2"></textarea></label>
+            <label>معرّفات المراجع مفصولة بفواصل<input name="source_ids"></label>
+            <div class="form-actions"><button class="btn-primary" type="submit" id="adminCropSave">إضافة إلى الموسوعة</button><button class="reset-btn hidden" type="button" id="adminCropDelete">حذف النبات</button></div>
+            <p id="adminCropMessage" class="form-message" role="status"></p>
+          </form>
+          <form id="adminCropImageForm" class="add-form">
+            <h3>الصورة الرئيسية للنبات</h3>
+            <label class="admin-field">اختر النبات<select id="adminCropImageSelect" name="crop_id" required><option value="">اختر نباتاً</option></select></label>
+            <label>صورة JPEG أو PNG أو WebP<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+            <img id="adminCropImagePreview" class="admin-image-preview hidden" alt="معاينة صورة النبات">
+            <button class="btn-primary" type="submit">رفع أو تحديث الصورة العامة</button>
+          </form>
+        </div>
+      </section>
+      <section class="view-section admin-panel" data-dashboard-page="sources">
+        <div class="section-heading"><div><span class="eyebrow">المصادر</span><h2>إدارة المراجع العلمية</h2><p>تُعرض الروابط العلمية في صفحة المراجع العامة.</p></div></div>
+        <div class="filter-panel">
+          <label class="admin-field">اختر مرجعاً لتعديله أو حذفه<select id="adminSourceSelect"><option value="">إضافة مرجع جديد</option></select></label>
+          <form id="adminSourceForm" class="add-form">
+            <div class="form-grid">
+              <label>معرّف المرجع *<input name="id" required pattern="[A-Za-z0-9_-]+"></label>
+              <label>العنوان *<input name="title" required></label>
+              <label>الجهة *<input name="organization" required></label>
+              <label>رابط المصدر *<input name="url" type="url" required placeholder="https://"></label>
+            </div>
+            <label>ملاحظة<textarea name="note" rows="2"></textarea></label>
+            <div class="form-actions"><button class="btn-primary" type="submit" id="adminSourceSave">إضافة المرجع</button><button class="danger-btn hidden" type="button" id="adminSourceDelete">حذف المرجع</button></div>
+            <p id="adminSourceMessage" class="form-message" role="status"></p>
+          </form>
+        </div>
+      </section>
+      <section class="view-section admin-panel" data-dashboard-page="nutrients">
+        <div class="section-heading"><div><span class="eyebrow">التغذية المعدنية</span><h2>إدارة العناصر وأعراض النقص</h2><p>أضف وصف الأعراض والتحقق العلمي والتنبيهات، ويمكن إرفاق صورة مرجعية.</p></div></div>
+        <div class="filter-panel">
+          <label class="admin-field">اختر عنصراً لتعديله أو حذفه<select id="adminNutrientSelect"><option value="">إضافة عنصر جديد</option></select></label>
+          <form id="adminNutrientForm" class="add-form">
+            <div class="form-grid">
+              <label>الرمز *<input name="symbol" required pattern="[A-Za-z0-9]{1,6}"></label>
+              <label>اسم العنصر *<input name="name" required></label>
+              <label>التصنيف *<input name="class" required></label>
+              <label>الحركة داخل النبات *<input name="mobility" required></label>
+            </div>
+            <label>الأعراض المرئية المحتملة *<textarea name="visual" rows="2" required></textarea></label>
+            <label>كيفية التحقق *<textarea name="verify" rows="2" required></textarea></label>
+            <label>التنبيهات والبدائل *<textarea name="caution" rows="2" required></textarea></label>
+            <div class="form-actions"><button class="btn-primary" type="submit" id="adminNutrientSave">إضافة العنصر</button><button class="danger-btn hidden" type="button" id="adminNutrientDelete">حذف العنصر</button></div>
+            <p id="adminNutrientMessage" class="form-message" role="status"></p>
+          </form>
+          <form id="adminNutrientImageForm" class="add-form">
+            <h3>صورة أعراض النقص</h3>
+            <label class="admin-field">العنصر<select id="adminNutrientImageSelect" name="symbol" required><option value="">اختر عنصراً</option></select></label>
+            <label>صورة JPEG أو PNG أو WebP<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+            <img id="adminNutrientImagePreview" class="admin-image-preview hidden" alt="معاينة صورة أعراض النقص">
+            <button class="btn-primary" type="submit">رفع أو تحديث صورة الأعراض</button>
+          </form>
+        </div>
+      </section>
+      {% else %}
+      <div id="monitorDueAlert" class="api-error hidden" data-dashboard-page="overview" role="status"></div>
+      <section class="stats-grid dashboard-stats" data-dashboard-page="overview" aria-label="إحصاءات المزرعة">
+        <article class="stat-card"><span class="stat-icon">🗺️</span><div><strong id="statFields">—</strong><small>حقول</small></div></article>
+        <article class="stat-card"><span class="stat-icon">🌱</span><div><strong id="statPlants">—</strong><small>نباتات</small></div></article>
+        <article class="stat-card"><span class="stat-icon">✅</span><div><strong id="statHealthy">—</strong><small>نباتات سليمة</small></div></article>
+        <article class="stat-card"><span class="stat-icon">🔎</span><div><strong id="statFollowUp">—</strong><small>تحتاج متابعة</small></div></article>
+        <article class="stat-card"><span class="stat-icon">💧</span><div><strong id="statWatering">—</strong><small>عمليات سقي</small></div></article>
+        <article class="stat-card"><span class="stat-icon">🧪</span><div><strong id="statFertilization">—</strong><small>عمليات تسميد</small></div></article>
+      </section>
+
+      <section class="view-section" data-dashboard-page="fields">
+        <div class="section-heading"><div><span class="eyebrow">أرضك</span><h2>حقولي</h2><p>سجّل الموقع والمساحة والتربة وقياسات pH وEC.</p></div></div>
+        <form id="fieldForm" class="add-form farm-form">
+          <input type="hidden" name="id">
+          <div class="form-grid">
+            <label>اسم الحقل *<input name="name" required></label>
+            <label>الموقع الجغرافي<input name="location" placeholder="الولاية أو الإحداثيات"></label>
+            <label>المساحة<input name="area" type="number" min="0" step="any"></label>
+            <label>الوحدة<select name="area_unit"><option value="m2">متر مربع</option><option value="ha">هكتار</option></select></label>
+            <label>نوع التربة<input name="soil_type"></label>
+            <label>pH<input name="ph" type="number" min="0" max="14" step="0.1"></label>
+            <label>ملوحة EC<input name="ec" type="number" min="0" step="any"></label>
+            <label>بداية الزراعة<input name="planting_start" type="date"></label>
+          </div>
+          <label>ملاحظات<textarea name="notes" rows="2"></textarea></label>
+          <div class="form-actions"><button class="btn-primary" type="submit" id="fieldSave">إضافة الحقل</button><button class="reset-btn hidden" type="button" id="fieldCancel">إلغاء التعديل</button></div>
+        </form>
+        <div id="fieldsList" class="farm-list"></div>
+        <form id="fieldImageForm" class="add-form farm-form">
+          <h3>صور الحقول</h3>
+          <div class="form-grid"><label>الحقل<select id="fieldImageSelect" name="field_id"><option value="">أضف حقلاً أولاً</option></select></label><label>صورة JPEG أو PNG أو WebP<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label><label>وصف الصورة<input name="caption"></label></div>
+          <button class="btn-primary" type="submit">رفع صورة الحقل</button>
+        </form>
+        <div id="fieldGallery" class="plant-gallery"></div>
+      </section>
+
+      <section class="view-section" data-dashboard-page="plants">
+        <div class="section-heading"><div><span class="eyebrow">مزرعتك الشخصية</span><h2>نباتاتي</h2><p>اختر نباتاً من الموسوعة العامة وأضفه إلى أحد حقولك.</p></div></div>
+        <form id="plantForm" class="add-form farm-form">
+          <div class="form-grid">
+            <label>نبات من الموسوعة *<select name="crop_id" id="farmCropSelect" required><option value="">جارٍ تحميل المحاصيل…</option></select></label>
+            <label>الحقل<select name="field_id" id="farmFieldSelect"><option value="">بدون حقل مرتبط</option></select></label>
+            <label>الصنف<input name="variety"></label>
+            <label>تاريخ الزراعة<input name="planted_at" type="date"></label>
+            <label>عدد النباتات<input name="plant_count" type="number" min="1"></label>
+            <label>مرحلة النمو<input name="growth_stage" placeholder="بادرة، نمو خضري، إزهار…"></label>
+            <label>حالة النبات<select name="health_status"><option>متابعة</option><option>سليم</option><option>يحتاج فحصاً</option></select></label>
+          </div>
+          <label>ملاحظات<textarea name="notes" rows="2"></textarea></label>
+          <button class="btn-primary" type="submit">إضافة إلى مزرعتي</button>
+        </form>
+        <div id="plantsList" class="farm-list plant-list"></div>
+      </section>
+
+      <section class="view-section monitoring-panel" data-dashboard-page="monitoring">
+        <div class="section-heading"><div><span class="eyebrow">Plant Monitoring</span><h2>مراقبة النباتات</h2><p>سجّل المشاهدات اليومية. العلامات التي تدخلها ملاحظات وليست تشخيصاً مؤكداً.</p></div></div>
+        <label class="admin-field">النبات المحدد للمراقبة<select id="monitorPlantSelect"><option value="">أضف نباتاً أولاً</option></select></label>
+        <div class="monitor-grid">
+          <form id="observationForm" class="add-form farm-form">
+            <h3>ملاحظة يومية</h3>
+            <div class="form-grid">
+              <label>الحالة<select name="health_status"><option value="سليم">سليم</option><option value="متابعة">متابعة</option><option value="يحتاج فحصاً">يحتاج فحصاً</option></select></label>
+              <label>تاريخ ووقت الملاحظة<input name="observed_at" type="datetime-local"></label>
+              <label>الحرارة °C<input name="temperature" type="number" step="any"></label>
+              <label>رطوبة التربة %<input name="soil_moisture" type="number" min="0" max="100" step="any"></label>
+              <label>رطوبة الهواء %<input name="air_humidity" type="number" min="0" max="100" step="any"></label>
+              <label>كمية الماء لتر<input name="water_liters" type="number" min="0" step="any"></label>
+              <label>ارتفاع النبات سم<input name="height" type="number" min="0" step="any"></label>
+              <label>عدد الأوراق<input name="leaf_count" type="number" min="0" step="1"></label>
+            </div>
+            <label>الأعراض المحتملة<textarea name="symptoms" rows="2"></textarea></label>
+            <label>ملاحظات<textarea name="notes" rows="2"></textarea></label>
+            <button class="btn-primary" type="submit">حفظ الملاحظة</button>
+          </form>
+          <form id="wateringForm" class="add-form farm-form">
+            <h3>تسجيل السقي</h3>
+            <div class="form-grid"><label>تاريخ السقي<input name="watered_at" type="datetime-local"></label><label>الماء باللتر *<input name="water_liters" type="number" min="0.01" step="any" required></label><label>طريقة السقي<input name="method"></label><label>المدة بالدقائق<input name="duration_minutes" type="number" min="0" step="any"></label><label>رطوبة التربة قبل %<input name="soil_moisture_before" type="number" min="0" max="100"></label><label>بعد %<input name="soil_moisture_after" type="number" min="0" max="100"></label></div>
+            <label>ملاحظات<textarea name="notes" rows="2"></textarea></label><button class="btn-primary" type="submit">حفظ السقي</button>
+          </form>
+          <form id="fertilizationForm" class="add-form farm-form">
+            <h3>تسجيل التسميد</h3>
+            <div class="form-grid"><label>تاريخ الإضافة<input name="applied_at" type="datetime-local"></label><label>نوع السماد *<input name="fertilizer_type" required></label><label>تركيبة NPK<input name="npk" placeholder="مثال: 10-10-10"></label><label>العناصر الصغرى<input name="micronutrients"></label><label>الكمية *<input name="quantity" type="number" min="0.01" step="any" required></label><label>طريقة الإضافة<input name="method"></label></div>
+            <label>ملاحظات النتيجة<textarea name="result_notes" rows="2"></textarea></label><button class="btn-primary" type="submit">حفظ التسميد</button>
+          </form>
+          <form id="imageForm" class="add-form farm-form">
+            <h3>صور النبات</h3><label>اختر صورة JPEG أو PNG أو WebP<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+            <label>وصف الصورة<input name="caption"></label><button class="btn-primary" type="submit">رفع الصورة الخاصة</button>
+          </form>
+        </div>
+        <div class="monitor-results">
+          <section class="farm-card"><h3>تطور الارتفاع</h3><canvas id="growthChart" height="180" aria-label="رسم بياني لتطور ارتفاع النبات"></canvas><p id="chartEmpty" class="muted">سجّل ارتفاع النبات في الملاحظات لعرض الرسم.</p></section>
+          <section class="farm-card"><h3>سجل النشاط الزراعي</h3><div id="activityTimeline" class="timeline"></div></section>
+          <section class="farm-card"><h3>مقارنة الصور بمرور الزمن</h3><div id="plantGallery" class="plant-gallery"></div></section>
+        </div>
+      </section>
+
+      <section class="view-section" data-dashboard-page="notifications">
+        <div class="section-heading"><div><span class="eyebrow">التنبيهات</span><h2>مواعيد السقي والتسميد والمتابعة</h2><p>أضف موعداً مسجلاً؛ لا تفترض المنصة جرعات أو دورات زراعية آلية.</p></div></div>
+        <form id="reminderForm" class="add-form farm-form"><div class="form-grid"><label>عنوان التنبيه *<input name="title" required placeholder="موعد سقي الحقل"></label><label>النبات<select name="plant_id" id="reminderPlantSelect"><option value="">بدون نبات محدد</option></select></label><label>النوع<select name="kind"><option value="watering">سقي</option><option value="fertilization">تسميد</option><option value="monitoring">مراقبة</option><option value="issue">فحص مشكلة</option><option value="reminder">تذكير</option></select></label><label>الموعد<input name="due_at" type="datetime-local"></label></div><label>تفاصيل<textarea name="message" rows="2"></textarea></label><button class="btn-primary" type="submit">إضافة التنبيه</button></form>
+        <div id="notificationsList" class="farm-list"></div>
+      </section>
+      {% endif %}
+      <section class="view-section" data-dashboard-page="account">
+        <div class="section-heading"><div><span class="eyebrow">الأمان والملف الشخصي</span><h2>إعدادات الحساب</h2><p>تغيير كلمة المرور يتطلب كلمة المرور الحالية.</p></div></div>
+        <form id="accountSettingsForm" class="add-form farm-form">
+          <div class="form-grid">
+            <label>الاسم الكامل<input name="full_name" required maxlength="120"></label>
+            <label>اسم المستخدم<input name="username" required minlength="3" maxlength="40"></label>
+            <label>البريد الإلكتروني<input name="email" type="email" required maxlength="254"></label>
+            <label>كلمة المرور الحالية<input name="current_password" type="password" autocomplete="current-password"></label>
+            <label>كلمة المرور الجديدة (اختياري)<input name="new_password" type="password" minlength="8" autocomplete="new-password"></label>
+            <label>تأكيد كلمة المرور الجديدة<input name="confirm_password" type="password" minlength="8" autocomplete="new-password"></label>
+          </div>
+          <button class="btn-primary" type="submit">حفظ إعدادات الحساب</button>
+        </form>
+      </section>
+        </div>
+      </div>
+    </main>
+    <footer class="footer"><div><span class="brand-mark small">🌱</span><strong>Agri Knowledge</strong></div><p>المعلومات الإرشادية لا تستبدل تحليل التربة أو رأي المختص.</p><span>البيانات الشخصية معزولة حسب الحساب</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>window.AGRI_IS_ADMIN = {{ 'true' if is_admin else 'false' }};</script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}?v=1.0.1"></script>
+</body>
+</html>

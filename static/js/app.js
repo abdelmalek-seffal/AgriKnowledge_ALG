@@ -1,4 +1,5 @@
 const API = '/api';
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 const state = { crops: [], nutrients: [], sources: [], imageCache: {}, activeView: 'catalog' };
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -82,26 +83,37 @@ async function getWikiThumbnail(title) {
 }
 
 async function hydrateImages(root = document) {
-  const images = $$('img[data-wiki]', root).filter(img => img.dataset.loaded !== '1' && img.dataset.wiki);
+  const images = $$('img[data-wiki], img[data-local-image]', root)
+    .filter(img => img.dataset.loaded !== '1' && (img.dataset.wiki || img.dataset.localImage));
   await Promise.all(images.map(async image => {
     image.dataset.loaded = '1';
     const fallback = image.parentElement?.querySelector('.plant-fallback');
+    const show = () => { image.classList.remove('hidden'); fallback?.classList.add('hidden'); };
+    const hide = () => { image.classList.add('hidden'); fallback?.classList.remove('hidden'); };
+    if (image.dataset.localImage) {
+      image.onload = show;
+      image.onerror = hide;
+      image.src = image.dataset.localImage;
+      if (image.complete && image.naturalWidth > 0) show();
+      return;
+    }
     const source = await getWikiThumbnail(image.dataset.wiki);
     if (!source) return;
-    image.onload = () => { image.classList.remove('hidden'); fallback?.classList.add('hidden'); };
-    image.onerror = () => { image.classList.add('hidden'); fallback?.classList.remove('hidden'); };
+    image.onload = show;
+    image.onerror = hide;
     image.src = source;
-    if (image.complete && image.naturalWidth > 0) {
-      image.classList.remove('hidden');
-      fallback?.classList.add('hidden');
-    }
+    if (image.complete && image.naturalWidth > 0) show();
   }));
 }
 
 function cropCard(crop) {
   const summary = crop.soil || crop.planting || '';
+  const localImage = crop.image_path ? `/api/crop-images/${encodeURIComponent(crop.id)}` : '';
+  const imageCredit = localImage
+    ? '<span class="photo-credit">صورة أضافتها الإدارة</span>'
+    : `<a class="photo-credit" href="${makeWikiUrl(crop.wiki || 'Plant')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">مصدر الصورة ↗</a>`;
   return `<article class="crop-card" data-id="${esc(crop.id)}" tabindex="0" role="button" aria-label="عرض معلومات ${esc(crop.ar)}">
-    <div class="crop-photo"><div class="plant-fallback" aria-hidden="true">🌱</div><img data-wiki="${esc(crop.wiki || '')}" alt="صورة ${esc(crop.ar)} (${esc(crop.scientific)})" class="hidden" loading="lazy"><a class="photo-credit" href="${makeWikiUrl(crop.wiki || 'Plant')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">مصدر الصورة ↗</a></div>
+    <div class="crop-photo"><div class="plant-fallback" aria-hidden="true">🌱</div><img data-wiki="${esc(crop.wiki || '')}" data-local-image="${esc(localImage)}" alt="صورة ${esc(crop.ar)} (${esc(crop.scientific)})" class="hidden" loading="lazy">${imageCredit}</div>
     <div class="crop-content"><div class="crop-topline"><span class="group-tag">${esc(crop.group)}</span><span class="ph-tag">pH ${crop.ph_min ?? '—'}–${crop.ph_max ?? '—'}</span></div>
       <h3>${esc(crop.ar)}</h3><div class="crop-fr">${esc(crop.fr || '')}</div><div class="crop-scientific">${esc(crop.scientific)}</div>
       <p class="crop-summary">${esc(summary.slice(0, 105))}${summary.length > 105 ? '…' : ''}</p>
@@ -151,6 +163,7 @@ function debounce(callback, wait = 250) {
 function renderNutrients() {
   $('#nutrientGrid').innerHTML = state.nutrients.map(nutrient => `
     <article class="nutrient-card"><div class="nutrient-symbol">${esc(nutrient.symbol)}</div><div><h3>${esc(nutrient.name)}</h3><span class="nutrient-class">${esc(nutrient.class)} • ${esc(nutrient.mobility)}</span><p>${esc(nutrient.visual)}</p></div>
+      ${nutrient.image_path ? `<img class="nutrient-photo" src="/api/nutrient-images/${encodeURIComponent(nutrient.symbol)}" alt="أعراض نقص ${esc(nutrient.name)}" loading="lazy">` : ''}
       <details><summary>كيف أتحقق؟ وما الذي يجب الحذر منه؟</summary><p><strong>التحقق:</strong> ${esc(nutrient.verify)}</p><p><strong>تنبيه:</strong> ${esc(nutrient.caution)}</p></details>
     </article>`).join('');
 }
@@ -166,7 +179,9 @@ function detailSection(title, body) {
 async function openCrop(id) {
   try {
     const crop = await getJSON(`${API}/crops/${encodeURIComponent(id)}`);
-    const image = await getWikiThumbnail(crop.wiki);
+    const image = crop.image_path
+      ? `/api/crop-images/${encodeURIComponent(crop.id)}`
+      : await getWikiThumbnail(crop.wiki);
     const imageMarkup = image
       ? `<img src="${esc(image)}" alt="صورة ${esc(crop.ar)}" onerror="this.onerror=null;this.src='/static/images/plant-placeholder.svg'">`
       : '<img src="/static/images/plant-placeholder.svg" alt="رسم توضيحي بديل للنبات">';
@@ -198,15 +213,13 @@ async function submitCrop(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const data = Object.fromEntries(new FormData(form).entries());
-  const adminKey = data.admin_api_key;
-  delete data.admin_api_key;
   for (const key of ['ph_min', 'ph_max']) data[key] = data[key] === '' ? null : Number(data[key]);
   const message = $('#formMessage');
   message.textContent = 'جارٍ الحفظ…';
   try {
     await getJSON(`${API}/crops`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
       body: JSON.stringify(data)
     });
     message.textContent = 'تمت إضافة النبات بنجاح إلى قاعدة البيانات.';
@@ -239,7 +252,8 @@ function bindEvents() {
   $('#closeModal').addEventListener('click', closeModal);
   $('#cropModal').addEventListener('click', event => { if (event.target === $('#cropModal')) closeModal(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });
-  $('#addCropForm').addEventListener('submit', submitCrop);
+  const addCropForm = $('#addCropForm');
+  if (addCropForm) addCropForm.addEventListener('submit', submitCrop);
   $('#themeToggle').addEventListener('click', () => {
     document.body.classList.toggle('dark');
     const dark = document.body.classList.contains('dark');

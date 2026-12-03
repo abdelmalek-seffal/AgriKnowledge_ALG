@@ -46,7 +46,7 @@ if errorlevel 1 (
     if errorlevel 1 goto :error
 )
 
-"%PYTHON_EXE%" -c "import flask" >nul 2>nul
+"%PYTHON_EXE%" -c "import flask, PIL" >nul 2>nul
 if errorlevel 1 (
     echo [2/3] Installing project dependencies...
     "%PYTHON_EXE%" -m pip install --disable-pip-version-check -r requirements.txt
