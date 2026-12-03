@@ -65,6 +65,10 @@ class LoginIn(BaseModel):
     username: str = Field(min_length=3, max_length=80)
     password: str = Field(min_length=1, max_length=256)
 
+class RegisterIn(BaseModel):
+    username: str = Field(min_length=3, max_length=80, pattern=r"^[A-Za-z0-9._-]+$")
+    password: str = Field(min_length=12, max_length=256)
+
 @app.post("/api/auth/login")
 def login(body: LoginIn):
     with connect() as c:
@@ -80,6 +84,24 @@ def login(body: LoginIn):
         )
     token = create_access_token(user["id"], user["token_version"])
     return {"access_token": token, "token_type": "bearer", "expires_in": ACCESS_TOKEN_TTL}
+
+@app.post("/api/auth/register", status_code=201)
+def register(body: RegisterIn):
+    username = body.username.strip()
+    try:
+        with connect() as c:
+            cur = c.execute(
+                "INSERT INTO users(username,password_hash,role) VALUES(?,?,'viewer')",
+                (username, hash_password(body.password)),
+            )
+            user = c.execute(
+                "SELECT id,username,role,is_active,created_at FROM users WHERE id=?",
+                (cur.lastrowid,),
+            ).fetchone()
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail="اسم المستخدم مستخدم بالفعل.") from None
+    event("إنشاء حساب", username)
+    return _public_user(user)
 
 @app.get("/api/auth/me")
 def auth_me(user: CurrentUser = Depends(get_current_user)):

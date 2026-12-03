@@ -250,6 +250,47 @@ def test_login_rejects_invalid_password(client):
     assert response.status_code == 401
 
 
+def test_public_registration_creates_viewer_with_hashed_password(client):
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "username": "new_member",
+            "password": "secure-registration-password",
+            "role": "admin",
+        },
+    )
+    assert response.status_code == 201
+    assert response.json()["username"] == "new_member"
+    assert response.json()["role"] == "viewer"
+    assert "password_hash" not in response.json()
+
+    with db.connect() as c:
+        user = c.execute(
+            "SELECT password_hash,role FROM users WHERE username='new_member'"
+        ).fetchone()
+    assert user["role"] == "viewer"
+    assert auth.verify_password("secure-registration-password", user["password_hash"])
+
+    login = client.post(
+        "/api/auth/login",
+        json={"username": "new_member", "password": "secure-registration-password"},
+    )
+    assert login.status_code == 200
+    duplicate = client.post(
+        "/api/auth/register",
+        json={"username": "new_member", "password": "another-secure-password"},
+    )
+    assert duplicate.status_code == 409
+
+
+def test_public_registration_enforces_password_minimum(client):
+    response = client.post(
+        "/api/auth/register",
+        json={"username": "short_pass", "password": "too-short"},
+    )
+    assert response.status_code == 422
+
+
 def test_role_permissions_and_user_password_hashing(client):
     created = client.post(
         "/api/users",

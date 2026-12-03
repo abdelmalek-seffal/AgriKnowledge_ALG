@@ -2,7 +2,7 @@
 
 ## المصادقة
 
-- `GET /api/health` و`POST /api/auth/login` متاحان دون رمز.
+- `GET /api/health` و`POST /api/auth/login` و`POST /api/auth/register` متاحة دون رمز.
 - أرسل `Authorization: Bearer <access_token>` إلى مسارات `/api` المحمية؛ استثناءً من ذلك، يستخدم `POST /api/telemetry` مفتاح الجهاز الموضح أدناه.
 - الرمز صالح 12 ساعة، ويُلغى عند تعطيل الحساب أو تغيير دوره/كلمة مروره.
 - أول حساب مسؤول يُنشأ تفاعلياً باستخدام `python -m backend.create_admin`.
@@ -14,6 +14,7 @@
 | الطريقة | المسار | الصلاحية |
 |---|---|---|
 | `POST` | `/api/auth/login` | عام |
+| `POST` | `/api/auth/register` | عام؛ ينشئ حساب viewer |
 | `GET` | `/api/auth/me` | مستخدم مسجل |
 | `GET` | `/api/users` | مسؤول |
 | `POST` | `/api/users` | مسؤول |
@@ -22,6 +23,11 @@
 تسجيل الدخول:
 ```json
 {"username":"admin","password":"كلمة المرور"}
+```
+
+إنشاء حساب عام (دور `viewer`، كلمة المرور 12 محرفاً على الأقل):
+```json
+{"username":"new_user","password":"كلمة مرور طويلة"}
 ```
 
 إنشاء مستخدم:
