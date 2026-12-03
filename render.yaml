@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: agriknowledge-alg
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: AGRIVISION_SECRET_KEY
+        generateValue: true
+      - key: AGRIVISION_DEVICE_TOKEN
+        generateValue: true
