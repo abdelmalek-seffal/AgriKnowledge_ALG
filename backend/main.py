@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+import logging
 from pathlib import Path
 from typing import Literal
 import sqlite3
@@ -17,7 +18,7 @@ from dotenv import load_dotenv
 from .db import init_db, connect, event
 from .ai_engine import predict
 from . import training
-from .create_admin import bootstrap_admin_from_env
+from .create_admin import bootstrap_admin_from_env, reset_admin_password_from_env
 from .auth import (
     ACCESS_TOKEN_TTL,
     CurrentUser,
@@ -43,9 +44,9 @@ ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 async def lifespan(app: FastAPI):
     init_db()
     if bootstrap_admin_from_env():
-        import logging
-
         logging.getLogger(__name__).info("Created initial admin from bootstrap environment variables.")
+    if reset_admin_password_from_env():
+        logging.getLogger(__name__).info("Reset password for the configured administrator.")
     yield
 
 app = FastAPI(title="AgriVision AI API", version="1.0.0", lifespan=lifespan)

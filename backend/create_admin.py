@@ -1,4 +1,5 @@
 import getpass
+import hashlib
 import os
 import re
 import secrets
@@ -12,6 +13,15 @@ from .db import connect, init_db
 
 BASE = Path(__file__).resolve().parents[1]
 ENV_FILE = BASE / ".env"
+
+
+def _validate_admin_credentials(username: str, password: str) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9._-]{3,80}", username):
+        raise RuntimeError("The administrator username is invalid.")
+    if len(password) < 12 or len(password) > 256:
+        raise RuntimeError(
+            "The administrator password must be between 12 and 256 characters."
+        )
 
 
 def bootstrap_admin_from_env() -> bool:
@@ -29,16 +39,48 @@ def bootstrap_admin_from_env() -> bool:
                 "Set both AGRIVISION_BOOTSTRAP_ADMIN_USERNAME and "
                 "AGRIVISION_BOOTSTRAP_ADMIN_PASSWORD to bootstrap the first admin."
             )
-        if not re.fullmatch(r"[A-Za-z0-9._-]{3,80}", username):
-            raise RuntimeError("The bootstrap administrator username is invalid.")
-        if len(password) < 12 or len(password) > 256:
-            raise RuntimeError(
-                "The bootstrap administrator password must be between 12 and 256 characters."
-            )
+        _validate_admin_credentials(username, password)
 
         c.execute(
             "INSERT INTO users(username,password_hash,role) VALUES(?,?, 'admin')",
             (username, hash_password(password)),
+        )
+    return True
+
+
+def reset_admin_password_from_env() -> bool:
+    username = os.getenv("AGRIVISION_ADMIN_RESET_USERNAME", "").strip()
+    password = os.getenv("AGRIVISION_ADMIN_RESET_PASSWORD", "")
+    token = os.getenv("AGRIVISION_ADMIN_RESET_TOKEN", "")
+    if not username and not password and not token:
+        return False
+    if not username or not password or not token:
+        raise RuntimeError(
+            "Set AGRIVISION_ADMIN_RESET_USERNAME, "
+            "AGRIVISION_ADMIN_RESET_PASSWORD, and AGRIVISION_ADMIN_RESET_TOKEN together."
+        )
+    _validate_admin_credentials(username, password)
+    if len(token) < 32:
+        raise RuntimeError("The one-time administrator reset token must be at least 32 characters.")
+
+    marker = "admin_password_reset:" + hashlib.sha256(token.encode("utf-8")).hexdigest()
+    with connect() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if c.execute("SELECT 1 FROM app_settings WHERE key=?", (marker,)).fetchone():
+            return False
+        admin = c.execute(
+            "SELECT id FROM users WHERE username=? AND role='admin' AND is_active=1",
+            (username,),
+        ).fetchone()
+        if admin is None:
+            raise RuntimeError("No active administrator matches the reset username.")
+        c.execute(
+            "UPDATE users SET password_hash=?,token_version=token_version+1 WHERE id=?",
+            (hash_password(password), admin["id"]),
+        )
+        c.execute(
+            "INSERT INTO app_settings(key,value) VALUES(?,CURRENT_TIMESTAMP)",
+            (marker,),
         )
     return True
 

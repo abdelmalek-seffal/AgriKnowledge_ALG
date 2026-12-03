@@ -452,3 +452,27 @@ def test_env_admin_bootstrap_rejects_partial_credentials(monkeypatch, tmp_path):
 
     with pytest.raises(RuntimeError, match="Set both"):
         create_admin.bootstrap_admin_from_env()
+
+
+def test_env_admin_password_reset_is_one_time_and_revokes_tokens(monkeypatch, tmp_path):
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "admin-reset.db")
+    monkeypatch.setenv("AGRIVISION_ADMIN_RESET_USERNAME", "admin")
+    monkeypatch.setenv("AGRIVISION_ADMIN_RESET_PASSWORD", "new-secure-password")
+    monkeypatch.setenv("AGRIVISION_ADMIN_RESET_TOKEN", "unique-reset-token-" * 3)
+    db.init_db()
+    with db.connect() as c:
+        c.execute(
+            "INSERT INTO users(username,password_hash,role) VALUES(?,?, 'admin')",
+            ("admin", auth.hash_password("old-secure-password")),
+        )
+
+    assert create_admin.reset_admin_password_from_env() is True
+    assert create_admin.reset_admin_password_from_env() is False
+
+    with db.connect() as c:
+        user = c.execute(
+            "SELECT password_hash,token_version FROM users WHERE username='admin'"
+        ).fetchone()
+    assert auth.verify_password("new-secure-password", user["password_hash"])
+    assert not auth.verify_password("old-secure-password", user["password_hash"])
+    assert user["token_version"] == 1

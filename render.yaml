@@ -18,3 +18,9 @@ services:
         sync: false
       - key: AGRIVISION_BOOTSTRAP_ADMIN_PASSWORD
         sync: false
+      - key: AGRIVISION_ADMIN_RESET_USERNAME
+        sync: false
+      - key: AGRIVISION_ADMIN_RESET_PASSWORD
+        sync: false
+      - key: AGRIVISION_ADMIN_RESET_TOKEN
+        sync: false
