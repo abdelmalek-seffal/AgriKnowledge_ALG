@@ -66,7 +66,11 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 class RegisterIn(BaseModel):
-    username: str = Field(min_length=3, max_length=80, pattern=r"^[A-Za-z0-9._-]+$")
+    username: str = Field(
+        min_length=3,
+        max_length=80,
+        pattern=r"^(?:[A-Za-z0-9._-]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$",
+    )
     password: str = Field(min_length=12, max_length=256)
 
 @app.post("/api/auth/login")
@@ -99,7 +103,7 @@ def register(body: RegisterIn):
                 (cur.lastrowid,),
             ).fetchone()
     except sqlite3.IntegrityError:
-        raise HTTPException(status_code=409, detail="اسم المستخدم مستخدم بالفعل.") from None
+        raise HTTPException(status_code=409, detail="اسم المستخدم أو البريد الإلكتروني مستخدم بالفعل.") from None
     event("إنشاء حساب", username)
     return _public_user(user)
 

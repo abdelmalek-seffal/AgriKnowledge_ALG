@@ -291,6 +291,20 @@ def test_public_registration_enforces_password_minimum(client):
     assert response.status_code == 422
 
 
+def test_public_registration_accepts_email_as_login_name(client):
+    response = client.post(
+        "/api/auth/register",
+        json={"username": "new.member@example.com", "password": "secure-registration-password"},
+    )
+    assert response.status_code == 201
+    assert response.json()["username"] == "new.member@example.com"
+    login = client.post(
+        "/api/auth/login",
+        json={"username": "new.member@example.com", "password": "secure-registration-password"},
+    )
+    assert login.status_code == 200
+
+
 def test_role_permissions_and_user_password_hashing(client):
     created = client.post(
         "/api/users",
