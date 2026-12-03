@@ -1,0 +1,9 @@
+# Image paths are relative to this file.
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: leaf
+  1: disease_spot
+  2: pest

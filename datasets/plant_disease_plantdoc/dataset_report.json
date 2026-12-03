@@ -1,0 +1,165 @@
+{
+  "dataset": "PlantDoc Object Detection",
+  "source_repository": "https://github.com/pratikkayal/PlantDoc-Object-Detection-Dataset",
+  "task": "object_detection",
+  "format": "YOLO",
+  "seed": 42,
+  "validation_fraction_from_original_train": 0.2,
+  "classes": [
+    {
+      "id": 0,
+      "name": "apple_leaf"
+    },
+    {
+      "id": 1,
+      "name": "apple_rust_leaf"
+    },
+    {
+      "id": 2,
+      "name": "apple_scab_leaf"
+    },
+    {
+      "id": 3,
+      "name": "bell_pepper_leaf"
+    },
+    {
+      "id": 4,
+      "name": "bell_pepper_leaf_spot"
+    },
+    {
+      "id": 5,
+      "name": "blueberry_leaf"
+    },
+    {
+      "id": 6,
+      "name": "cherry_leaf"
+    },
+    {
+      "id": 7,
+      "name": "corn_gray_leaf_spot"
+    },
+    {
+      "id": 8,
+      "name": "corn_leaf_blight"
+    },
+    {
+      "id": 9,
+      "name": "corn_rust_leaf"
+    },
+    {
+      "id": 10,
+      "name": "grape_leaf"
+    },
+    {
+      "id": 11,
+      "name": "grape_leaf_black_rot"
+    },
+    {
+      "id": 12,
+      "name": "peach_leaf"
+    },
+    {
+      "id": 13,
+      "name": "potato_leaf"
+    },
+    {
+      "id": 14,
+      "name": "potato_leaf_early_blight"
+    },
+    {
+      "id": 15,
+      "name": "potato_leaf_late_blight"
+    },
+    {
+      "id": 16,
+      "name": "raspberry_leaf"
+    },
+    {
+      "id": 17,
+      "name": "soyabean_leaf"
+    },
+    {
+      "id": 18,
+      "name": "squash_powdery_mildew_leaf"
+    },
+    {
+      "id": 19,
+      "name": "strawberry_leaf"
+    },
+    {
+      "id": 20,
+      "name": "tomato_early_blight_leaf"
+    },
+    {
+      "id": 21,
+      "name": "tomato_leaf"
+    },
+    {
+      "id": 22,
+      "name": "tomato_leaf_bacterial_spot"
+    },
+    {
+      "id": 23,
+      "name": "tomato_leaf_late_blight"
+    },
+    {
+      "id": 24,
+      "name": "tomato_leaf_mosaic_virus"
+    },
+    {
+      "id": 25,
+      "name": "tomato_leaf_yellow_virus"
+    },
+    {
+      "id": 26,
+      "name": "tomato_mold_leaf"
+    },
+    {
+      "id": 27,
+      "name": "tomato_septoria_leaf_spot"
+    },
+    {
+      "id": 28,
+      "name": "tomato_two_spotted_spider_mites_leaf"
+    }
+  ],
+  "source_rows": {
+    "train": {
+      "csv_rows": 8469,
+      "unmatched_image_rows": 286,
+      "invalid_or_unreadable_rows": 19,
+      "missing_class_rows": 0
+    },
+    "test": {
+      "csv_rows": 452,
+      "unmatched_image_rows": 5,
+      "invalid_or_unreadable_rows": 0,
+      "missing_class_rows": 0
+    }
+  },
+  "duplicate_images_removed": {
+    "train_and_val_candidates": 11,
+    "test": 0
+  },
+  "splits": {
+    "train": {
+      "images": 1788,
+      "boxes": 6645
+    },
+    "val": {
+      "images": 447,
+      "boxes": 1494
+    },
+    "test": {
+      "images": 231,
+      "boxes": 447
+    }
+  },
+  "notes": [
+    "Counts reflect successfully matched and validated local files, not the repository's advertised counts.",
+    "Exact duplicate image content is assigned to only one split; original TEST images take priority over TRAIN/VAL.",
+    "The source images were scraped from the internet; verify individual image rights before commercial use.",
+    "This script prepares data only. It does not install Ultralytics, train a model, or create model weights.",
+    "Open a sample of exported images and labels in an annotation viewer before training."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "dataset": "PlantDoc Object Detection",
+  "repository": "https://github.com/pratikkayal/PlantDoc-Object-Detection-Dataset",
+  "paper": "Singh et al., PlantDoc: A Dataset for Visual Plant Disease Detection, CoDS-COMAD 2020",
+  "task": "Object Detection",
+  "conversion": "CSV bounding boxes in source pixels -> normalized YOLO txt files",
+  "license_notice": "Repository states CC BY 4.0; source warns that photographs were scraped from the internet, so individual image rights may require additional verification."
+}

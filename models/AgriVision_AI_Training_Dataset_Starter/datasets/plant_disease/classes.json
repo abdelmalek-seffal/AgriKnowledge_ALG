@@ -1,0 +1,26 @@
+{
+  "project": "AgriVision AI",
+  "task": "object_detection",
+  "format": "YOLO",
+  "classes": [
+    {
+      "id": 0,
+      "name": "leaf",
+      "name_ar": "ورقة نبات",
+      "annotation": "Draw a bounding box around the leaf."
+    },
+    {
+      "id": 1,
+      "name": "disease_spot",
+      "name_ar": "بقعة/عرض مرضي",
+      "annotation": "Draw a box around a visible symptom area; use only when visually distinguishable."
+    },
+    {
+      "id": 2,
+      "name": "pest",
+      "name_ar": "آفة/حشرة",
+      "annotation": "Draw a box around the visible pest."
+    }
+  ],
+  "warning": "Starter taxonomy only. It does not identify a specific plant species or disease. Define crop- and disease-specific classes using verified labels before training a diagnostic model."
+}

@@ -1,5 +1,14 @@
+.env*
+!.env.example
 .venv/
 __pycache__/
-*.pyc
-data/*.db
-server.log
+.pytest_cache/
+runs/
+models/datasets/
+datasets/source/
+datasets/**/images/
+datasets/**/labels/
+data/*
+!data/.gitkeep
+uploads/*
+!uploads/.gitkeep

@@ -1,0 +1,14 @@
+# AgriVision AI - YOLO Object Detection dataset
+# Run training commands from the AgriVision AI project root.
+# IMPORTANT: These are starter classes. Confirm/refine them for your chosen crops
+# and annotation policy before creating the real dataset.
+
+# Image paths are relative to this file.
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: leaf
+  1: disease_spot
+  2: pest

@@ -1,0 +1,37 @@
+# Generated from PlantDoc Object Detection dataset
+# Class IDs are zero-based and match the names below.
+# Image paths are relative to this file.
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: "apple_leaf"
+  1: "apple_rust_leaf"
+  2: "apple_scab_leaf"
+  3: "bell_pepper_leaf"
+  4: "bell_pepper_leaf_spot"
+  5: "blueberry_leaf"
+  6: "cherry_leaf"
+  7: "corn_gray_leaf_spot"
+  8: "corn_leaf_blight"
+  9: "corn_rust_leaf"
+  10: "grape_leaf"
+  11: "grape_leaf_black_rot"
+  12: "peach_leaf"
+  13: "potato_leaf"
+  14: "potato_leaf_early_blight"
+  15: "potato_leaf_late_blight"
+  16: "raspberry_leaf"
+  17: "soyabean_leaf"
+  18: "squash_powdery_mildew_leaf"
+  19: "strawberry_leaf"
+  20: "tomato_early_blight_leaf"
+  21: "tomato_leaf"
+  22: "tomato_leaf_bacterial_spot"
+  23: "tomato_leaf_late_blight"
+  24: "tomato_leaf_mosaic_virus"
+  25: "tomato_leaf_yellow_virus"
+  26: "tomato_mold_leaf"
+  27: "tomato_septoria_leaf_spot"
+  28: "tomato_two_spotted_spider_mites_leaf"
